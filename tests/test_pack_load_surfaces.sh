@@ -11,8 +11,8 @@ source "$SCRIPT_DIR/helpers.sh"
 # "ext/ is not auto-discovered" is a property of the 44 packs that happen to put their
 # skills at <pack>/skills/<name>/, not of ext/. Claude Code discovers a directory named
 # .claude/skills at ANY depth, so a pack shipping one has its skills listed and
-# invokable in every session of every project that installed it — expo ships
-# .claude/skills/expo-skill-eval/, and it was observed listed from
+# invokable in every session of every project that installed it — expo shipped
+# .claude/skills/expo-skill-eval/ until its pin 7305212, and it was observed listed from
 # .claude/skills/ext/expo/.claude/skills. A pack's .claude/ is also where it would put
 # rules, agents, settings or hooks of its own (qedgen ships .claude/rules/ with
 # paths: "**/*.lean").
@@ -95,8 +95,8 @@ packs_with() {
 # config (it has been, every time so far), update the list. The point is that somebody
 # looks.
 echo "[pin time]"
-KNOWN_NESTED_CLAUDE="expo qedgen"
-KNOWN_NESTED_SKILLS="expo"
+KNOWN_NESTED_CLAUDE="qedgen"
+KNOWN_NESTED_SKILLS=""
 NESTED_CLAUDE=""
 NESTED_SKILLS=""
 if packs_ready; then
@@ -107,11 +107,13 @@ pack_check assert_eq "$KNOWN_NESTED_CLAUDE" "$NESTED_CLAUDE" \
   "Only the recorded packs ship a .claude/ of their own"
 pack_check assert_eq "$KNOWN_NESTED_SKILLS" "$NESTED_SKILLS" \
   "Only the recorded packs ship a .claude/skills/, which Claude Code discovers at any depth"
-# Not vacuous: expo really does ship the directory this suite exists for, and
-# auditor-skill — core, installed everywhere — really does ship a root instruction
-# file, so the install-time checks below have something to strip.
-pack_check assert_file_exists "$EXT/expo/.claude/skills/expo-skill-eval/SKILL.md" \
-  "expo still ships the nested skill the install-time checks must remove"
+# Not vacuous: qedgen really does ship a .claude/ of its own, and auditor-skill — core,
+# installed everywhere — really does ship a root instruction file, so the install-time
+# checks below have something to strip. No pinned pack ships a .claude/skills/ any
+# more (expo removed expo-skill-eval upstream), so that case is held by the one the
+# prune section plants.
+pack_check assert_file_exists "$EXT/qedgen/.claude/rules/lean-proofs.md" \
+  "qedgen still ships the .claude/ the install-time checks must remove"
 pack_check assert_file_exists "$EXT/auditor-skill/AGENTS.md" \
   "a core pack still ships the root instruction file the install-time checks must remove"
 
@@ -171,8 +173,8 @@ pack_check assert_file_exists "$PROJ/.claude/skills/ext/expo/plugins/expo/skills
   "install.sh --with expo installs the pack's own skills"
 pack_check assert_eq "0" "$(find_claude "$PROJ/.claude/skills/ext"/*/)" \
   "An installed project carries no pack-local .claude/"
-pack_check assert_file_not_exists "$PROJ/.claude/skills/ext/expo/.claude/skills/expo-skill-eval/SKILL.md" \
-  "...so expo's nested skill is not listed in the project's sessions"
+pack_check assert_eq "0" "$(find "$PROJ/.claude/skills/ext" -type d -path '*/.claude/skills' 2>/dev/null | wc -l | tr -d ' ')" \
+  "...so no pack's nested skill is listed in the project's sessions"
 pack_check assert_eq "0" "$(find_instr "$PROJ/.claude/skills/ext"/*/)" \
   "...and no pack-root CLAUDE.md or AGENTS.md, nor a CLAUDE.md at any depth"
 pack_check assert_file_not_exists "$PROJ/.claude/skills/ext/auditor-skill/AGENTS.md" \
